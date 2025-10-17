@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Advanced Wallet Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+  body {
+    font-family: 'Inter', sans-serif;
+    max-width: 900px;
+    margin: 20px auto 80px auto;
+    padding: 20px;
+    background: linear-gradient(135deg, #8af6c0,#ffe88a,#FAF5E9);
+    color: #160202;
+    transition: background-color 0.3s, color 0.3s;
+  }
+  body.dark-theme {
+    background: #121212;
+    color: #e0e0e0;
+  }
+  h2, h3 {
+    text-align: center;
+    font-weight: 700;
+    margin-bottom: 20px;
+  }
+  #walletInfo, #tokenPortfolio, #nftPortfolio, #defiPositions,
+  #gasAnalytics, #alertsSection, #addressLabels, #portfolioHistory,
+  #transactions {
+    background: #1e2139;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    padding: 20px;
+    margin-bottom: 25px;
+    overflow-y: auto;
+    color: white;
+  }
+  body.dark-theme #walletInfo,
+  body.dark-theme #transactions, body.dark-theme #tokenPortfolio,
+  body.dark-theme #nftPortfolio, body.dark-theme #defiPositions,
+  body.dark-theme #gasAnalytics, body.dark-theme #alertsSection,
+  body.dark-theme #addressLabels, body.dark-theme #portfolioHistory {
+    background: #222831;
+  }
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 10px;
+    color: inherit;
+  }
+  th, td {
+    text-align: left;
+    padding: 12px 15px;
+    font-size: 0.95rem;
+  }
+  th {
+    background: #32629600;
+    color: #a0aec0;
+    font-weight: 600;
+  }
+  tbody tr {
+    background: #2a2d41;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    transition: background-color 0.35s ease;
+  }
+  tbody tr:hover {
+    background: #3c3f5e;
+  }
+  body.dark-theme tbody tr {
+    background: #393e46;
+  }
+  body.dark-theme tbody tr:hover {
+    background: #4e555f;
+  }
+  input, select, button, textarea {
+    font-family: 'Inter', sans-serif;
+  }
+  input, select, textarea {
+    width: 95%;
+    border-radius: 10px;
+    padding: 12px 15px;
+    font-size: 16px;
+    margin-bottom: 15px;
+    border: 1px solid #ccc;
+    outline: none;
+  }
+  button {
+    cursor: pointer;
+    padding: 15px;
+    font-weight: 700;
+    border-radius: 10px;
+    border: none;
+    width: 100%;
+    margin-bottom: 15px;
+  }
+  #analyzeBtn {
+    background: #d55a5a;
+    color: #fff;
+    transition: background-color 0.3s ease;
+  }
+  #analyzeBtn:hover {
+    background: #ba5050;
+  }
+  #exportBtn {
+    background: #4caf50;
+    color: #fff;
+  }
+  #exportBtn:hover {
+    background: #3a8b3a;
+  }
+  #themeToggleBtn {
+    background: #6a6ac4;
+    color: #fff;
+  }
+  #themeToggleBtn:hover {
+    background: #5555a0;
+  }
+  #shareBtn {
+    background: #0077b6;
+    color: #fff;
+  }
+  #shareBtn:hover {
+    background: #005f86;
+  }
+  .small-label {
+    font-size: 0.9rem;
+    opacity: 0.8;
+    margin-bottom: 5px;
+  }
+  footer {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    max-width: 900px;
+    background: #1e2139;
+    color: #ffffff;
+    text-align: center;
+    padding: 10px 0;
+    font-size: 14px;
+    border-top: 1px solid #444;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  body.dark-theme footer {
+    background: #222831;
+  }
+  #nftGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill,minmax(120px,1fr));
+    gap: 10px;
+  }
+  #nftGrid img {
+    width: 100%;
+    border-radius: 8px;
+  }
+  #alertMsg {
+    background: #ff4444;
+    color: white;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    display: none;
+  }
+</style>
+
+</head>
+<body>
+
+<h1 style="text-align: center;">Smart Wallet Tracker</h1>
+
+<label class="small-label" for="chainSelect">Select Blockchain Network:</label>
+<select id="chainSelect">
+  <option value="ethereum">Ethereum Mainnet</option>
+  <option value="polygon">Polygon (Matic)</option>
+</select>
+
+<input id="walletInput" type="text" placeholder="Enter Wallet Address" />
+<button id="analyzeBtn">Analyze Wallet</button>
+<button id="exportBtn" disabled>Export History as CSV</button>
+<button id="shareBtn" disabled>Share Summary</button>
+<button id="themeToggleBtn">Toggle Dark/Light Theme</button>
+
+<div id="alertMsg"></div>
+
+<div id="walletInfo"></div>
+<div id="tokenPortfolio"></div>
+<div id="nftPortfolio"><h3>NFT Portfolio</h3><div id="nftGrid"></div></div>
+<div id="defiPositions"><h3>DeFi Positions</h3><p></p></div>
+<div id="gasAnalytics"><h3>Gas Fee Analytics</h3><canvas id="gasChart" style="max-height:250px;"></canvas></div>
+<div id="alertsSection">
+  <h3>Set Alerts</h3>
+  <label for="balanceAlertInput">ETH Balance Alert (less than):</label>
+  <input type="number" step="0.0001" id="balanceAlertInput" placeholder="ETH threshold">
+  <button id="setAlertBtn">Set Alert</button>
+</div>
+<div id="addressLabels">
+  <h3>Address Labels</h3>
+  <textarea id="labelsArea" rows="4" placeholder="Enter labels (address:label), one per line"></textarea>
+  <button id="saveLabelsBtn">Save Labels</button>
+</div>
+<div id="portfolioHistory"><h3>Portfolio Value History</h3><canvas id="portfolioChart" style="max-height:250px;"></canvas></div>
+
+<div id="transactions"></div>
+
+<footer>
+  <h4>Made by Abhishek</h4>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script>
+  const walletInput = document.getElementById('walletInput');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const shareBtn = document.getElementById('shareBtn');
+  const themeToggleBtn = document.getElementById('themeToggleBtn');
+  const chainSelect = document.getElementById('chainSelect');
+  const alertMsg = document.getElementById('alertMsg');
+  const balanceAlertInput = document.getElementById('balanceAlertInput');
+  const setAlertBtn = document.getElementById('setAlertBtn');
+  const labelsArea = document.getElementById('labelsArea');
+  const saveLabelsBtn = document.getElementById('saveLabelsBtn');
+
+  const walletInfoDiv = document.getElementById('walletInfo');
+  const tokenPortfolioDiv = document.getElementById('tokenPortfolio');
+  const nftGrid = document.getElementById('nftGrid');
+  const defiPositionsDiv = document.getElementById('defiPositions');
+  const gasAnalyticsDiv = document.getElementById('gasAnalytics');
+  const alertsSectionDiv = document.getElementById('alertsSection');
+  const addressLabelsDiv = document.getElementById('addressLabels');
+  const portfolioHistoryDiv = document.getElementById('portfolioHistory');
+  const transactionsDiv = document.getElementById('transactions');
+
+  const BLOCKSCOUT_API_KEYS = {
+    ethereum: "80211874-75ec-43b0-8f79-73f358b3f8ca",
+    polygon: "f8d31b37-0c36-444d-b5dc-07b56cb7437a"
+  };
+
+  let currentTxData = [];
+  let currentTokenData = [];
+  let currentEthBalance = 0;
+  let currentEthPrice = 0;
+  let currentAddressLabels = {};
+  let balanceAlertThreshold = null;
+  let gasChart = null;
+  let portfolioChart = null;
+
+  // CORS proxy for OpenSea API to avoid CORS errors during development
+  const corsProxy = 'https://cors-anywhere.herokuapp.com/';
+
+  function formatNumber(num) {
+    return num.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:4});
+  }
+
+  // Load address labels
+  function loadLabels() {
+    const stored = localStorage.getItem('addressLabels');
+    currentAddressLabels = stored ? JSON.parse(stored) : {};
+    labelsArea.value = Object.entries(currentAddressLabels).map(([addr, label]) => `${addr}:${label}`).join('\n');
+  }
+
+  saveLabelsBtn.addEventListener('click', () => {
+    const lines = labelsArea.value.trim().split('\n');
+    const newLabels = {};
+    lines.forEach(line => {
+      const [addr, label] = line.split(':').map(s => s.trim());
+      if (addr && label) newLabels[addr.toLowerCase()] = label;
+    });
+    currentAddressLabels = newLabels;
+    localStorage.setItem('addressLabels', JSON.stringify(currentAddressLabels));
+    alert('Labels saved!');
+  });
+
+  function getLabel(address) {
+    if (!address) return '';
+    return currentAddressLabels[address.toLowerCase()] || '';
+  }
+
+  async function fetchEthPrice() {
+    try {
+      const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd');
+      const data = await res.json();
+      return data.ethereum.usd;
+    } catch {
+      return 0;
+    }
+  }
+
+  async function fetchPolygonEthPrice() {
+    try {
+      const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=matic-network&vs_currencies=usd');
+      const data = await res.json();
+      return data['matic-network'].usd;
+    } catch {
+      return 0;
+    }
+  }
+
+  async function analyzeWallet() {
+    resetAlert();
+    const walletAddress = walletInput.value.trim();
+    const chain = chainSelect.value;
+    walletInfoDiv.innerHTML = '';
+    tokenPortfolioDiv.innerHTML = '';
+    nftGrid.innerHTML = '';
+    defiPositionsDiv.innerHTML = '<p>Loading DeFi positions (placeholder)...</p>';
+    gasAnalyticsDiv.style.display = 'block';
+    alertsSectionDiv.style.display = 'block';
+    addressLabelsDiv.style.display = 'block';
+    portfolioHistoryDiv.style.display = 'block';
+    transactionsDiv.innerHTML = '';
+    exportBtn.disabled = true;
+    shareBtn.disabled = true;
+
+    currentTxData = [];
+    currentTokenData = [];
+    currentEthBalance = 0;
+    balanceAlertThreshold = null;
+    balanceAlertInput.value = '';
+
+    if (!walletAddress) {
+      walletInfoDiv.innerHTML = '<p>Please enter a wallet address.</p>';
+      return;
+    }
+    if (!/^0x[a-fA-F0-9]{40}$/.test(walletAddress)) {
+      walletInfoDiv.innerHTML = '<p>Invalid wallet address format.</p>';
+      return;
+    }
+
+    walletInfoDiv.innerHTML = '<p>Loading wallet info...</p>';
+    tokenPortfolioDiv.innerHTML = '<p>Loading token portfolio...</p>';
+    transactionsDiv.innerHTML = '<p>Loading transactions...</p>';
+    nftGrid.innerHTML = '<p>Loading NFTs...</p>';
+
+    try {
+      const apiKey = BLOCKSCOUT_API_KEYS[chain] || '';
+
+      // Fetch ETH balance
+      const balUrl = (chain === 'ethereum') ?
+        `https://eth.blockscout.com/api?module=account&action=balance&address=${walletAddress}&apikey=${apiKey}` :
+        `https://polygon.blockscout.com/api?module=account&action=balance&address=${walletAddress}&apikey=${apiKey}`;
+      const balRes = await fetch(balUrl);
+      const balData = await balRes.json();
+      if (balData.status !== "1" || !balData.result) {
+        walletInfoDiv.innerHTML = '<p>Error fetching ETH balance.</p>';
+        return;
+      }
+
+      currentEthBalance = parseInt(balData.result) / 1e18;
+
+      currentEthPrice = (chain === 'ethereum') ? await fetchEthPrice() : await fetchPolygonEthPrice();
+      walletInfoDiv.innerHTML = `<b>${chain.charAt(0).toUpperCase() + chain.slice(1)} Balance:</b> ${formatNumber(currentEthBalance)} ${chain === 'ethereum' ? 'ETH' : 'MATIC'} (${currentEthPrice ? '$' + formatNumber(currentEthBalance * currentEthPrice) : 'Price unavailable'})`;
+
+      // Fetch Token Balances
+      const tokenUrl = (chain === 'ethereum') ?
+        `https://eth.blockscout.com/api?module=account&action=tokenlist&address=${walletAddress}&apikey=${apiKey}` :
+        `https://polygon.blockscout.com/api?module=account&action=tokenlist&address=${walletAddress}&apikey=${apiKey}`;
+      const tokenRes = await fetch(tokenUrl);
+      const tokenData = await tokenRes.json();
+      if(tokenData.status === "1" && tokenData.result.length > 0) {
+        currentTokenData = tokenData.result;
+        let tokenHtml = '<h3>Token Portfolio</h3><table><thead><tr><th>Token</th><th>Symbol</th><th>Balance</th></tr></thead><tbody>';
+        tokenData.result.forEach(token => {
+          const tokenBalance = parseFloat(token.balance) / (10 ** token.decimals);
+          tokenHtml += `<tr><td title="${token.name}">${token.name}</td><td>${token.symbol}</td><td>${formatNumber(tokenBalance)}</td></tr>`;
+        });
+        tokenHtml += '</tbody></table>';
+        tokenPortfolioDiv.innerHTML = tokenHtml;
+      } else {
+        tokenPortfolioDiv.innerHTML = '<p>No tokens found.</p>';
+      }
+
+      // Fetch NFTs from OpenSea via CORS proxy
+      const nftApiUrl = `${corsProxy}https://api.opensea.io/api/v1/assets?owner=${walletAddress}&limit=10&order_direction=desc&include_orders=false`;
+
+      try {
+        let nftRes = await fetch(nftApiUrl, {
+          headers: {"Accept": "application/json"}
+        });
+        let nftData = await nftRes.json();
+        if (nftData.assets && nftData.assets.length > 0) {
+          nftGrid.innerHTML = '';
+          nftData.assets.forEach(nft => {
+            let img = nft.image_preview_url || nft.image_url || '';
+            let name = nft.name || nft.asset_contract.name || 'Unnamed NFT';
+            let link = nft.permalink;
+            nftGrid.innerHTML += `<div><a href="${link}" target="_blank" title="${name}"><img src="${img}" alt="${name}"/><p style="text-align:center">${name}</p></a></div>`;
+          });
+        } else {
+          nftGrid.innerHTML = '<p>No NFTs found.</p>';
+        }
+      } catch {
+        nftGrid.innerHTML = '<p>Error fetching NFTs.</p>';
+      }
+
+      // DeFi positions placeholder
+      defiPositionsDiv.innerHTML = '<p><em>DeFi positions integration coming soon...</em></p>';
+
+      // Fetch Transactions
+      const txUrl = (chain === 'ethereum') ?
+        `https://eth.blockscout.com/api?module=account&action=txlist&address=${walletAddress}&sort=desc&apikey=${apiKey}` :
+        `https://polygon.blockscout.com/api?module=account&action=txlist&address=${walletAddress}&sort=desc&apikey=${apiKey}`;
+      const txRes = await fetch(txUrl);
+      const txData = await txRes.json();
+
+      if(txData.status !== "1" || !txData.result.length){
+        transactionsDiv.innerHTML = '<p>No transactions found or invalid address.</p>';
+        gasAnalyticsDiv.style.display = 'none';
+      } else {
+        currentTxData = txData.result;
+        const totalTxCount = currentTxData.length;
+        let tableHtml = `<h3>Recent Transactions (Total: ${totalTxCount})</h3><table><thead><tr><th>Hash</th><th>From</th><th>To</th><th>Value (${chain==='ethereum'?'ETH':'MATIC'})</th><th>Gas (Gwei)</th><th>Time</th><th>Label</th></tr></thead><tbody>`;
+        const gasDataMap = {};
+        for(let i=0; i<Math.min(20,currentTxData.length); i++){
+          const tx = currentTxData[i];
+          const time = new Date(tx.timeStamp * 1000);
+          const monthYear = time.toLocaleString('default',{month:'short', year:'numeric'});
+          const gasUsed = BigInt(tx.gasUsed);
+          const gasPrice = BigInt(tx.gasPrice);
+          const gasGwei = Number(gasUsed * gasPrice) / 1e9;
+          gasDataMap[monthYear] = (gasDataMap[monthYear] || 0) + gasGwei;
+
+          const valueWei = BigInt(tx.value);
+          const valueEth = Number(valueWei) / 1e18;
+
+          tableHtml += `<tr>
+                <td title="${tx.hash}">${tx.hash.substring(0,10)}...</td>
+                <td title="${tx.from}">${tx.from.substring(0,10)}...${getLabel(tx.from) ? ' ('+getLabel(tx.from)+')' : ''}</td>
+                <td title="${tx.to}">${tx.to ? tx.to.substring(0,10) + '...' : 'Contract'}${getLabel(tx.to) ? ' ('+getLabel(tx.to)+')' : ''}</td>
+                <td>${valueEth.toFixed(4)}</td>
+                <td>${gasGwei.toFixed(2)}</td>
+                <td>${time.toLocaleString()}</td>
+                <td>${getLabel(tx.to) || ''}</td>
+              </tr>`;
+        }
+        tableHtml += '</tbody></table>';
+        transactionsDiv.innerHTML = tableHtml;
+
+        renderGasChart(gasDataMap);
+      }
+
+      // Portfolio history
+      const historyData = simulatePortfolioHistory(currentEthBalance,currentEthPrice);
+      renderPortfolioChart(historyData);
+
+      exportBtn.disabled = false;
+      shareBtn.disabled = false;
+
+    } catch(e) {
+      walletInfoDiv.innerHTML = `<p>Error fetching data: ${e.message}</p>`;
+      console.error(e);
+    }
+  }
+
+  function renderGasChart(dataMap) {
+    const ctx = document.getElementById('gasChart').getContext('2d');
+    const labels = Object.keys(dataMap);
+    const data = Object.values(dataMap);
+    if(gasChart) gasChart.destroy();
+    gasChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Gas spent (Gwei)',
+          data,
+          backgroundColor: '#f87171'
+        }]
+      },
+      options: {
+        responsive: true,
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+  }
+
+  function simulatePortfolioHistory(ethBalance, ethPrice) {
+    const data = [];
+    const labels = [];
+    for(let i=11; i>=0; i--) {
+      labels.push(new Date(new Date().setMonth(new Date().getMonth()-i)).toLocaleString('default',{month:'short', year:'2-digit'}));
+      let val = ethBalance * ethPrice * (0.9 + (Math.random()*0.2));
+      data.push(parseFloat(val.toFixed(2)));
+    }
+    return {labels, data};
+  }
+
+  function renderPortfolioChart(historyData) {
+    const ctx = document.getElementById('portfolioChart').getContext('2d');
+    if(portfolioChart) portfolioChart.destroy();
+    portfolioChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: historyData.labels,
+        datasets: [{
+          label: 'Portfolio Value (USD)',
+          data: historyData.data,
+          borderColor: '#4ade80',
+          backgroundColor: 'rgba(74,222,128,0.3)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 3,
+          pointHoverRadius: 6
+        }]
+      },
+      options: { responsive: true }
+    });
+  }
+
+  setAlertBtn.addEventListener('click', () => {
+    let val = parseFloat(balanceAlertInput.value);
+    if(isNaN(val) || val <= 0){
+      alert('Please enter a valid positive number for ETH balance alert.');
+      return;
+    }
+    balanceAlertThreshold = val;
+    alert(`Alert set for ETH balance less than ${val}`);
+    checkAlerts();
+  });
+
+  function checkAlerts(){
+    if(balanceAlertThreshold !== null && currentEthBalance < balanceAlertThreshold){
+      alertMsg.innerText = `⚠️ Alert: ETH balance dropped below ${balanceAlertThreshold}! Current: ${formatNumber(currentEthBalance)} ETH`;
+      alertMsg.style.display = 'block';
+    } else {
+      alertMsg.style.display = 'none';
+    }
+  }
+  function resetAlert(){
+    alertMsg.style.display = 'none';
+  }
+
+  exportBtn.addEventListener('click', () => {
+    if (!currentTxData.length && !currentTokenData.length) {
+      alert('No data to export.');
+      return;
+    }
+    let csv = 'Type,Hash,From,To,Value,Gas(Gwei),Timestamp,Token Name,Token Symbol,Token Balance\n';
+
+
+    currentTxData.forEach(tx => {
+      const time = new Date(tx.timeStamp*1000).toISOString();
+      const gasGwei = (BigInt(tx.gasUsed) * BigInt(tx.gasPrice)) / BigInt(1e9);
+      csv += `Transaction,${tx.hash},${tx.from},${tx.to || ''},${(BigInt(tx.value)/BigInt(1e18)).toString()},${gasGwei.toString()},${time},,,\n`;
+    });
+
+
+    currentTokenData.forEach(token => {
+      let tokenBalance = parseFloat(token.balance)/(10 ** token.decimals);
+      csv += `Token,,,,,,,"${token.name}","${token.symbol}",${tokenBalance.toFixed(4)}\n`;
+    });
+
+
+    const blob = new Blob([csv], {type: 'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `wallet_${walletInput.value}_export.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  shareBtn.addEventListener('click', () => {
+    html2canvas(document.body, {scale:2}).then(canvas => {
+      canvas.toBlob(blob => {
+        const file = new File([blob], 'wallet_summary.png', {type: 'image/png'});
+        if(navigator.canShare && navigator.canShare({files:[file]})){
+          navigator.share({files:[file], title:'Wallet Summary', text:'Check out my wallet summary!'});
+        }
+        else{
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(file);
+          a.download = 'wallet_summary.png';
+          a.click();
+          URL.revokeObjectURL(a.href);
+          alert('Wallet summary image downloaded.');
+        }
+      }, 'image/png');
+    });
+  });
+
+  themeToggleBtn.addEventListener('click', () => {
+    document.body.classList.toggle('dark-theme');
+    localStorage.setItem('theme', document.body.classList.contains('dark-theme') ? 'dark' : 'light');
+  });
+
+  if(localStorage.getItem('theme') === 'dark'){
+    document.body.classList.add('dark-theme');
+  }
+
+  analyzeBtn.addEventListener('click', analyzeWallet);
+  walletInput.addEventListener('keyup', e => { if (e.key === 'Enter') analyzeWallet(); });
+
+  loadLabels();
+
+  setInterval(checkAlerts, 60000);
+
+</script>
+
+</body>
+</html>
